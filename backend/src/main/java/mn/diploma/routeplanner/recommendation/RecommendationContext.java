@@ -19,5 +19,7 @@ public record RecommendationContext(
         boolean useInterests,
         boolean storeLocation,
         /** Жагсаалтыг хязгаарлах үндсэн эсвэл дэд ангиллын код; хоосон бол бүх ангилал. */
-        java.util.List<String> categories) {
+        java.util.List<String> categories,
+        /** Хэрэглэгчийн 1–5 үнэлгээнээс гаргасан хүчин зүйлсийн жин (ХСШ11). */
+        mn.diploma.routeplanner.common.RankingWeights weights) {
 }

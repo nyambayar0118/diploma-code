@@ -22,7 +22,7 @@ public class RequestMetrics {
     static final Duration WINDOW = Duration.ofMinutes(60);
     private static final int MAX_PER_BUCKET = 5000;
 
-    /** Хариу өгөх хугацааны зорилт (СГШ01-СГШ03), p95, миллисекундээр. */
+    /** Хариу өгөх хугацааны дотоод зорилт (p95, миллисекундээр); давбал администраторт мэдэгдэнэ. */
     static final Map<String, Long> TARGETS_MS = Map.of(
             "GET /api/places/search", 1000L,
             "POST /api/recommendations", 2000L,

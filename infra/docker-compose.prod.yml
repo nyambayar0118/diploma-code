@@ -30,9 +30,6 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JAVA_TOOL_OPTIONS: ${JAVA_OPTS:--Xmx512m}
 
-  ml:
-    restart: unless-stopped
-
   db:
     restart: unless-stopped
     ports: !reset []

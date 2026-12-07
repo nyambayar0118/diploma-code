@@ -3,12 +3,12 @@ import { Link, useNavigate } from 'react-router'
 import { api, ApiError, REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, type Category, type ChangeRequest, type Consent,
   type InterestWeight, type Preferences, type Rewards, type TransportMode } from '../api'
 import { useAuth } from '../auth'
-import { BUDGET_LABELS, CONSENT_LABELS, TRANSPORT_LABELS } from '../categoryLabels'
+import { BUDGET_LABELS, CONSENT_LABELS, TRANSPORT_ICONS, TRANSPORT_LABELS } from '../categoryLabels'
+import ImportanceRatings from '../components/ImportanceRatings'
 import PageHeader from '../components/PageHeader'
 import { MAIN_CATEGORY_COLORS } from '../places'
 
 const ROLE_LABELS: Record<string, string> = { USER: 'Хэрэглэгч', MODERATOR: 'Модератор', ADMIN: 'Админ' }
-const TRANSPORT_ICONS: Record<string, string> = { WALKING: '🚶', PUBLIC_TRANSPORT: '🚌', DRIVING: '🚗', BICYCLE: '🚲' }
 
 const hours = (min: number) => (min % 60 === 0 ? `${min / 60} цаг` : `${Math.floor(min / 60)} цаг ${min % 60} мин`)
 
@@ -142,6 +142,8 @@ export default function ProfilePage() {
               <input type="range" min={1} max={4} step={1} value={prefs.stopCount}
                      onChange={(e) => update({ ...prefs, stopCount: Number(e.target.value) })} />
             </div>
+            <h3 className="s-sub">Газар сонгохдоо юуг чухалчилдаг вэ?</h3>
+            <ImportanceRatings value={prefs} onChange={(v) => update({ ...prefs, ...v })} />
           </>
         )}
       </section>

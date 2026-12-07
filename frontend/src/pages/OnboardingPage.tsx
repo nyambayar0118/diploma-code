@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api, ApiError, type Category, type ConsentType, type OnboardingStatus, takeNext } from '../api'
+import { api, ApiError, type Category, type ConsentType, type OnboardingStatus, type Preferences, takeNext,
+  type TransportMode } from '../api'
+import { TRANSPORT_ICONS, TRANSPORT_LABELS } from '../categoryLabels'
+import ImportanceRatings, { DEFAULT_IMPORTANCE, type Importance } from '../components/ImportanceRatings'
 import { MAIN_CATEGORY_COLORS } from '../places'
 
 const MIN_SELECTED = 3
@@ -12,16 +15,21 @@ const CONSENT_TEXT: { type: ConsentType; title: string; desc: string; required?:
   { type: 'LOCATION', title: 'Байршлаа ашиглуулах',
     desc: 'Ойролцоох газрыг санал болгох, маршрутын хугацааг тооцоход одоогийн байршлыг ашиглана. 30 хоног хадгална.' },
   { type: 'INTERACTION_HISTORY', title: 'Үйлдлийн түүхээ ашиглуулах',
-    desc: 'Аль газрыг хадгалсан, очсон зэрэг үйлдлийг санал болголтын загварыг сайжруулахад ашиглана.' },
+    desc: 'Аль газрыг хадгалсан, очсон зэрэг үйлдлээр санал болголтыг танд илүү нийцүүлнэ.' },
 ]
 
-/** Бүртгэлийн асуулга (ДШ02, хүйтэн эхлэл): сонирхсон ангилал, тээврийн хэрэгсэл, хувийн мэдээллийн зөвшөөрөл. */
+/**
+ * Бүртгэлийн асуулга (ДШ02, хүйтэн эхлэл): 1) сонирхсон ангилал, 2) тээврийн хэрэгсэл (ХСШ02) ба газар сонгох
+ * шалгуурын 1–5 үнэлгээ (ХСШ11), 3) хувийн мэдээллийн зөвшөөрөл.
+ */
 export default function OnboardingPage() {
   const navigate = useNavigate()
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
   const [categories, setCategories] = useState<Category[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [consents, setConsents] = useState<Set<ConsentType>>(new Set(['INTERESTS', 'LOCATION', 'INTERACTION_HISTORY']))
+  const [modes, setModes] = useState<Set<TransportMode>>(new Set(['WALKING', 'PUBLIC_TRANSPORT']))
+  const [importance, setImportance] = useState<Importance>(DEFAULT_IMPORTANCE)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -29,6 +37,11 @@ export default function OnboardingPage() {
     api<Category[]>('/api/categories').then(setCategories).catch(() => setError('Ангиллыг ачаалж чадсангүй'))
     // Асуулгыг дахин бөглөхөд өмнөх сонголтоос эхэлнэ
     api<OnboardingStatus>('/api/onboarding').then((s) => s.completed && setSelected(new Set(s.categoryCodes)))
+    api<Preferences>('/api/users/me/preferences').then((p) => {
+      setModes(new Set(p.transportModes))
+      setImportance({ importanceInterest: p.importanceInterest, importanceDistance: p.importanceDistance,
+        importanceTime: p.importanceTime })
+    }).catch(() => undefined)
   }, [])
 
   const toggle = <T,>(set: Set<T>, value: T) => {
@@ -42,7 +55,8 @@ export default function OnboardingPage() {
     setBusy(true)
     setError(null)
     try {
-      await api('/api/onboarding', { method: 'POST', body: { categoryCodes: [...selected], consents: [...consents] } })
+      await api('/api/onboarding', { method: 'POST', body: {
+        categoryCodes: [...selected], consents: [...consents], transportModes: [...modes], ...importance } })
       navigate(takeNext(), { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Сервертэй холбогдсонгүй')
@@ -54,7 +68,8 @@ export default function OnboardingPage() {
   return (
     <div className="page">
       <div className="card wide">
-        <div className="steps"><span className="done" /><span className={step === 2 ? 'done' : ''} /></div>
+        <div className="steps"><span className="done" /><span className={step >= 2 ? 'done' : ''} />
+          <span className={step === 3 ? 'done' : ''} /></div>
         {error && <div className="error">{error}</div>}
 
         {step === 1 && (
@@ -92,6 +107,30 @@ export default function OnboardingPage() {
 
         {step === 2 && (
           <>
+            <h1>Таны сонголт</h1>
+            <p className="lead">Эдгээрийг санал болголтод ашиглана. Дараа нь профайлаасаа өөрчилж болно.</p>
+            <div className="s-field">
+              <div className="s-label">Ихэвчлэн юугаар зорчдог вэ?</div>
+              <div className="seg wrap">
+                {(Object.keys(TRANSPORT_LABELS) as TransportMode[]).map((m) => (
+                  <button type="button" key={m} className={modes.has(m) ? 'on' : ''}
+                          onClick={() => { const next = toggle(modes, m); if (next.size > 0) setModes(next) }}>
+                    <span aria-hidden>{TRANSPORT_ICONS[m]}</span> {TRANSPORT_LABELS[m]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <h3 className="s-sub">Газар сонгохдоо дараах зүйлс танд хэр чухал вэ?</h3>
+            <ImportanceRatings value={importance} onChange={setImportance} />
+            <div className="row" style={{ marginTop: 20 }}>
+              <button className="btn secondary" onClick={() => setStep(1)}>Буцах</button>
+              <button className="btn" onClick={() => setStep(3)}>Үргэлжлүүлэх</button>
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
             <h1>Хувийн мэдээлэл</h1>
             <p className="lead">Таны мэдээллийг зөвхөн доорх зорилгоор, таны зөвшөөрлөөр ашиглана. Профайлаасаа хэзээ ч цуцалж болно.</p>
             {CONSENT_TEXT.map((c) => (
@@ -105,7 +144,7 @@ export default function OnboardingPage() {
               </label>
             ))}
             <div className="row" style={{ marginTop: 20 }}>
-              <button className="btn secondary" onClick={() => setStep(1)}>Буцах</button>
+              <button className="btn secondary" onClick={() => setStep(2)}>Буцах</button>
               <button className="btn" disabled={busy} onClick={finish}>{busy ? 'Хадгалж байна…' : 'Дуусгах'}</button>
             </div>
           </>

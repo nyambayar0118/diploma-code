@@ -19,6 +19,8 @@ class RecommendationFlowTest {
     // Бусад тестийн газраас хол газар, хоорондоо нөлөөлөхгүйн тулд
     static final double LAT = 47.80;
     static final double LNG = 107.10;
+    static final double LAT2 = 47.70;
+    static final double LNG2 = 107.30;
 
     @Value("${local.server.port}")
     int port;
@@ -61,7 +63,7 @@ class RecommendationFlowTest {
         assertEquals("RULE_BASED", jdbc.queryForObject(
                 "SELECT ranker_name FROM recommendation_batches WHERE id = ?", String.class, batchId));
 
-        // Клиент санал болголтын id-тай ACCEPT мэдээлнэ (сургалтын шошго 1)
+        // Клиент санал болголтын id-тай ACCEPT мэдээлнэ (ACCEPT)
         long recId = Long.parseLong(TestHttp.extract(json, "\"recommendationId\":(\\d+)"));
         assertEquals(202, http.send("POST", "/api/interactions",
                 "{\"placeId\":" + cafe + ",\"type\":\"ACCEPT\",\"recommendationId\":" + recId + "}", token).statusCode());
@@ -69,12 +71,52 @@ class RecommendationFlowTest {
         assertEquals(401, http.send("POST", "/api/recommendations", body, null).statusCode());
     }
 
+    /** ХСШ11: шалгуурын 1–5 үнэлгээнээс хамаарч ижил газруудын эрэмбэ өөрчлөгдөнө. */
+    @Test
+    void userImportanceRatingsChangeRanking() throws Exception {
+        TestHttp http = new TestHttp(port);
+        // Сонирхолтой боловч 3 км зайтай кафе, сонирхол багатай боловч дэргэдэх цэцэрлэгт хүрээлэн
+        long farCafe = place("Жин кафе", "cafe", 0.04, "24/7", LAT2, LNG2);
+        long nearPark = place("Жин цэцэрлэг", "park", 0.001, null, LAT2, LNG2);
+
+        String interestFirst = http.registerUser();
+        assertEquals(200, http.send("POST", "/api/onboarding", onboarding(5, 1, 1), interestFirst).statusCode());
+        HttpResponse<String> prefs = http.send("GET", "/api/users/me/preferences", null, interestFirst);
+        assertTrue(prefs.body().contains("\"importanceInterest\":5"), prefs.body());
+        assertTrue(prefs.body().contains("\"transportModes\":[\"WALKING\"]"), prefs.body());
+
+        String distanceFirst = http.registerUser();
+        assertEquals(200, http.send("POST", "/api/onboarding", onboarding(1, 5, 1), distanceFirst).statusCode());
+        assertEquals(400, http.send("POST", "/api/onboarding", onboarding(9, 1, 1), distanceFirst).statusCode());
+
+        String body = "{\"lat\":%s,\"lng\":%s,\"at\":\"2026-11-18T15:00:00\",\"availableMinutes\":240,\"k\":30}"
+                .formatted(LAT2, LNG2);
+        String a = http.send("POST", "/api/recommendations", body, interestFirst).body();
+        String b = http.send("POST", "/api/recommendations", body, distanceFirst).body();
+        assertTrue(score(a, farCafe) > score(a, nearPark), a);
+        assertTrue(score(b, nearPark) > score(b, farCafe), b);
+    }
+
+    private static String onboarding(int interest, int distance, int time) {
+        return ("{\"categoryCodes\":[\"cafe\",\"cinema\",\"museum\"],\"consents\":[\"INTERESTS\"],"
+                + "\"transportModes\":[\"WALKING\"],\"importanceInterest\":%d,\"importanceDistance\":%d,"
+                + "\"importanceTime\":%d}").formatted(interest, distance, time);
+    }
+
+    private static double score(String json, long placeId) {
+        return Double.parseDouble(TestHttp.extract(json, "\"placeId\":" + placeId + ",.*?\"score\":([0-9.]+)"));
+    }
+
     private long place(String name, String category, double offset, String openingHours) {
+        return place(name, category, offset, openingHours, LAT, LNG);
+    }
+
+    private long place(String name, String category, double offset, String openingHours, double lat, double lng) {
         return jdbc.queryForObject("""
                 INSERT INTO places (source, is_verified, name_cyrillic, category_id, location, opening_hours_raw)
                 SELECT 'OSM', TRUE, ?, id, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?
                 FROM place_categories WHERE code = ?
                 RETURNING id
-                """, Long.class, name, LNG + offset, LAT, openingHours, category);
+                """, Long.class, name, lng + offset, lat, openingHours, category);
     }
 }

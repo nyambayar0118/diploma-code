@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import mn.diploma.routeplanner.common.PriceLevel;
+import mn.diploma.routeplanner.common.RankingWeights;
 import mn.diploma.routeplanner.common.TransportMode;
 
 /** Анхдагч утгууд хэрэглэгчийн судалгаанаас: 5 км радиус, 2–4 цаг, 2–3 зогсоол (ХСШ07). */
@@ -39,6 +40,16 @@ public class UserPreferences {
     @Column(name = "stop_count", nullable = false)
     private int stopCount = 3;
 
+    /** Газар сонгох шалгуурын ач холбогдлын 1–5 үнэлгээ (ХСШ11): сонирхол, ойр байдал, цагийн тохирц. */
+    @Column(name = "importance_interest", nullable = false)
+    private int importanceInterest = RankingWeights.DEFAULT_INTEREST;
+
+    @Column(name = "importance_distance", nullable = false)
+    private int importanceDistance = RankingWeights.DEFAULT_DISTANCE;
+
+    @Column(name = "importance_time", nullable = false)
+    private int importanceTime = RankingWeights.DEFAULT_TIME;
+
     protected UserPreferences() {
     }
 
@@ -57,10 +68,23 @@ public class UserPreferences {
         this.stopCount = stopCount;
     }
 
+    public void updateTransportModes(Set<TransportMode> transportModes) {
+        this.transportModes = EnumSet.copyOf(transportModes);
+    }
+
+    public void updateImportance(int interest, int distance, int time) {
+        this.importanceInterest = interest;
+        this.importanceDistance = distance;
+        this.importanceTime = time;
+    }
+
     public Long getUserId() { return userId; }
     public Set<TransportMode> getTransportModes() { return transportModes; }
     public PriceLevel getBudgetLevel() { return budgetLevel; }
     public int getSearchRadiusM() { return searchRadiusM; }
     public int getTimeBudgetMin() { return timeBudgetMin; }
     public int getStopCount() { return stopCount; }
+    public int getImportanceInterest() { return importanceInterest; }
+    public int getImportanceDistance() { return importanceDistance; }
+    public int getImportanceTime() { return importanceTime; }
 }

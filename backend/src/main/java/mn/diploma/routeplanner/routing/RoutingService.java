@@ -95,7 +95,7 @@ public class RoutingService {
         }
         rebuild(route);
         routes.insert(route);
-        // Санал болгосон газрыг маршрутад сонгох нь илэрхий хүлээн авалт (сургалтын шошго 1)
+        // Санал болгосон газрыг маршрутад сонгох нь илэрхий хүлээн авалт (ACCEPT)
         for (RouteStop s : route.stops) {
             if (s.recommendationId != null) {
                 interactions.log(userId, s.place.id(), InteractionType.ACCEPT, s.recommendationId, route.id, null, null);

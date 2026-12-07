@@ -69,7 +69,7 @@ public class InteractionController {
         return ResponseEntity.ok(marks.hiddenPlacesAsJson(JwtService.userId(jwt)));
     }
 
-    /** Клиентээс мэдээлсэн үйлдэл (VIEW, OPEN_IN_MAPS, ACCEPT, REJECT); 202 буцаана (СГШ08). */
+    /** Клиентээс мэдээлсэн үйлдэл (VIEW, OPEN_IN_MAPS, ACCEPT, REJECT); 202 буцаана (СГШ02). */
     @PostMapping("/api/interactions")
     public ResponseEntity<Void> log(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody InteractionRequest req) {
         if (!req.type().reportableByClient()) {

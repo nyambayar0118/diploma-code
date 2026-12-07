@@ -84,7 +84,8 @@ public class RecommendationService {
                 prefs.searchRadiusM(), k,
                 consents.isGranted(userId, ConsentDataType.INTERESTS),
                 consents.isGranted(userId, ConsentDataType.LOCATION),
-                req.categories() == null ? List.of() : req.categories().stream().distinct().limit(40).toList());
+                req.categories() == null ? List.of() : req.categories().stream().distinct().limit(40).toList(),
+                prefs.weights());
     }
 
     private long logBatch(RecommendationContext ctx, List<Candidate> chosen) {

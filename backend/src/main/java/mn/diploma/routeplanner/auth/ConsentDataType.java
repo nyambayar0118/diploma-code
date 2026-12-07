@@ -5,7 +5,7 @@ public enum ConsentDataType {
     INTERESTS("Сонирхолд нийцсэн газар санал болгох", 365),
     LOCATION("Ойролцоох газрыг санал болгох, маршрутын хугацааг тооцох", 30),
     LOCATION_SHARING("Байршлаа найзууддаа харуулах", 7),
-    INTERACTION_HISTORY("Санал болголтын загварыг сургаж сайжруулах (машин сургалт)", 365);
+    INTERACTION_HISTORY("Үйлдлээр сонирхлын профайлыг шинэчилж, санал болголтыг сайжруулах", 365);
 
     private final String purpose;
     private final int retentionDays;

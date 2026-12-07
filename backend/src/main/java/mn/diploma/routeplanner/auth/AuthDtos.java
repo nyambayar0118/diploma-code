@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import mn.diploma.routeplanner.common.PriceLevel;
+import mn.diploma.routeplanner.common.RankingWeights;
 import mn.diploma.routeplanner.common.TransportMode;
 
 /** Нэвтрэлтийн модулийн API-ийн хүсэлт, хариуны бүтэц. */
@@ -57,10 +58,23 @@ public final class AuthDtos {
             @NotNull PriceLevel budgetLevel,
             @Min(500) @Max(50000) int searchRadiusM,
             @Min(30) @Max(720) int timeBudgetMin,
-            @Min(1) @Max(4) int stopCount) {
+            @Min(1) @Max(4) int stopCount,
+            /** Газар сонгох шалгуурын 1–5 үнэлгээ (ХСШ11); null бол хуучин утга хэвээр үлдэнэ. */
+            @Min(1) @Max(5) Integer importanceInterest,
+            @Min(1) @Max(5) Integer importanceDistance,
+            @Min(1) @Max(5) Integer importanceTime) {
         static PreferencesDto of(UserPreferences p) {
             return new PreferencesDto(p.getTransportModes(), p.getBudgetLevel(), p.getSearchRadiusM(),
-                    p.getTimeBudgetMin(), p.getStopCount());
+                    p.getTimeBudgetMin(), p.getStopCount(),
+                    p.getImportanceInterest(), p.getImportanceDistance(), p.getImportanceTime());
+        }
+
+        /** Үнэлгээг нормчилсон санал болголтын жин. */
+        public RankingWeights weights() {
+            return RankingWeights.fromRatings(
+                    importanceInterest != null ? importanceInterest : RankingWeights.DEFAULT_INTEREST,
+                    importanceDistance != null ? importanceDistance : RankingWeights.DEFAULT_DISTANCE,
+                    importanceTime != null ? importanceTime : RankingWeights.DEFAULT_TIME);
         }
     }
 

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import mn.diploma.routeplanner.auth.AuthDtos.PreferencesDto;
+import mn.diploma.routeplanner.common.RankingWeights;
 import mn.diploma.routeplanner.auth.AuthService;
 import mn.diploma.routeplanner.auth.ConsentDataType;
 import mn.diploma.routeplanner.auth.ConsentService;
@@ -172,7 +173,8 @@ public class GroupPlanningService {
         if (s.initiator().userId == null || s.initiator().userId != userId) throw notFound();
         List<GroupRecommender.MemberInput> inputs = s.members.stream().filter(Member::hasStart)
                 .map(m -> new GroupRecommender.MemberInput(m.id, m.userId, m.usesInterests, m.startLat, m.startLng,
-                        m.transportMode))
+                        m.transportMode,
+                        m.userId != null ? auth.rankingWeights(m.userId) : RankingWeights.DEFAULT))
                 .toList();
         GroupRecommender.Result result = recommender.recommend(new GroupRecommender.Request(sessionId, userId, inputs,
                 s.timeBudgetMinutes, s.budgetLevel, LocalDateTime.now(RecommendationService.ZONE), OPTIONS, again));

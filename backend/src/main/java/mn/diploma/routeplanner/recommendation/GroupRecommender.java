@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import mn.diploma.routeplanner.common.PriceLevel;
+import mn.diploma.routeplanner.common.RankingWeights;
 import mn.diploma.routeplanner.common.TransportMode;
 import mn.diploma.routeplanner.place.OpeningHours;
 import mn.diploma.routeplanner.routing.TravelTimeEstimator;
@@ -22,23 +23,21 @@ import mn.diploma.routeplanner.routing.TravelTimeEstimator;
 /**
  * Бүлгийн уулзах газар (АШ10). INTERESTS зөвшөөрөлтэй гишүүн бүр газарт өөрийн сонирхлын жингээр оноо өгч,
  * оноонуудыг нэгтгэнэ ({@link GroupAggregator}); гишүүдийн зорчих хугацааны зөрүүнд ногдуулах шударга байдлын
- * торгууль газрыг бүгдэд хүртээмжтэй байлгана. Багцыг бүлгийн id-тай бүртгэх бөгөөд ганц хэрэглэгчийн загварыг
- * сургахад ашиглахгүй.
+ * торгууль газрыг бүгдэд хүртээмжтэй байлгана. Гишүүн бүрийн хувийн оноог тухайн гишүүний өөрийн жингээр
+ * (ХСШ11) тооцно. Багцыг бүлгийн id-тай бүртгэж, хувийн санал болголтоос ялгана.
  */
 @Service
 public class GroupRecommender {
 
-    static final double W_INTEREST = 0.75;
-    static final double W_TIME = 0.25;
     /** (хамгийн урт - хамгийн богино зорчих хугацаа) / зөвшөөрөх дээд хугацаанд ногдох торгууль. */
     static final double FAIRNESS_WEIGHT = 0.30;
     /** Дундаж зорчих хугацаа / зөвшөөрөх дээд хугацаанд ногдох торгууль (төвд ойр газрыг илүүд үзнэ). */
     static final double TRAVEL_WEIGHT = 0.15;
     static final int MAX_PER_CATEGORY = 2;
 
-    /** Санал болгогчийн харах гишүүн; зочны хувьд userId нь null. */
+    /** Санал болгогчийн харах гишүүн; зочны хувьд userId нь null, жин нь анхдагч утга. */
     public record MemberInput(long memberId, Long userId, boolean usesInterests, double lat, double lng,
-                              TransportMode mode) {
+                              TransportMode mode, RankingWeights weights) {
     }
 
     /** {@code again}: энэ бүлэгт өмнө санал болгосон газрууд хараахан хараагүй газруудын ард орно. */
@@ -126,10 +125,10 @@ public class GroupRecommender {
                 if (!m.usesInterests() || m.userId() == null) continue;
                 double w = weights.getOrDefault(m.userId(), Map.of()).getOrDefault(p.categoryId(),
                         CandidateGenerator.DEFAULT_WEIGHT);
-                memberScores.add(W_INTEREST * w + W_TIME * p.prior());
+                memberScores.add(m.weights().memberScore(w, p.prior()));
             }
             double group = memberScores.isEmpty()
-                    ? W_INTEREST * CandidateGenerator.NEUTRAL_WEIGHT + W_TIME * p.prior()
+                    ? RankingWeights.DEFAULT.memberScore(CandidateGenerator.NEUTRAL_WEIGHT, p.prior())
                     : aggregator.aggregate(memberScores);
             double score = group - FAIRNESS_WEIGHT * (max - min) / (double) maxTravel
                     - TRAVEL_WEIGHT * mean / maxTravel;

@@ -971,3 +971,9 @@ input, select, textarea { color: var(--c-text); background-color: var(--c-input)
 /* Газрын цэгийг нуух / харуулах */
 .places-toggle.off { color: var(--c-primary) !important; background: var(--c-info-bg) !important; }
 .toast.flash { pointer-events: none; animation: opt-in 0.2s ease both; }
+
+/* ---------- Газар сонгох шалгуурын үнэлгээ (ХСШ11) ---------- */
+.s-sub { font-size: 15px; margin: 20px 0 10px; }
+.importance .s-label { justify-content: flex-start; gap: 6px; flex-wrap: wrap; }
+.importance .s-label .muted { font-weight: 400; font-size: 13px; }
+.importance .seg button { flex: 1; }

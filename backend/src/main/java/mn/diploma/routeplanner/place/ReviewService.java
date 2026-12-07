@@ -83,7 +83,7 @@ public class ReviewService {
         return byId(reviewId, moderatorId);
     }
 
-    /** places.average_rating / review_count-ийг жагсаалт хурдан гаргах, машин сургалтын шинж чанарт зориулан давхардуулж хадгална. */
+    /** places.average_rating / review_count-ийг жагсаалт хурдан гаргахад зориулан давхардуулж хадгална. */
     private void refreshAverage(long placeId) {
         jdbc.update("""
                 UPDATE places p SET average_rating = coalesce(s.avg, 0), review_count = coalesce(s.n, 0)

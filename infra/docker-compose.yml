@@ -19,18 +19,12 @@ services:
       timeout: 5s
       retries: 20
 
-  ml:
-    build: ../ml
-    expose:
-      - "8000"
-
   backend:
     build: ../backend
     environment:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-routeplanner}
       DB_USER: ${DB_USER:-routeplanner}
       DB_PASSWORD: ${DB_PASSWORD:-routeplanner}
-      ML_URL: http://ml:8000
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
@@ -42,8 +36,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      ml:
-        condition: service_started
     expose:
       - "8080"
 

@@ -3,7 +3,7 @@ package mn.diploma.routeplanner.recommendation;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 
-/** Өдрийн цагийн хэсгүүд; category_time_priors болон машин сургалтын шинж чанарт ашиглана. */
+/** Өдрийн цагийн хэсгүүд; category_time_priors хүснэгтийн цагийн тохирцод ашиглана. */
 public enum TimeOfDay {
     MORNING, MIDDAY, AFTERNOON, EVENING, NIGHT;
 

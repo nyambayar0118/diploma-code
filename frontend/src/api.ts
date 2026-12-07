@@ -93,6 +93,10 @@ export type Preferences = {
   searchRadiusM: number
   timeBudgetMin: number
   stopCount: number
+  /** Газар сонгох шалгуурын 1–5 үнэлгээ (ХСШ11): санал болголтын жинг эдгээрээс тооцно. */
+  importanceInterest: number
+  importanceDistance: number
+  importanceTime: number
 }
 
 export type OnboardingStatus = { completed: boolean; categoryCodes: string[] }

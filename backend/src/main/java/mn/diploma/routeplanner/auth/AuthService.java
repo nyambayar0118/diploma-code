@@ -22,6 +22,8 @@ import mn.diploma.routeplanner.auth.AuthDtos.PreferencesDto;
 import mn.diploma.routeplanner.auth.AuthDtos.RegisterRequest;
 import mn.diploma.routeplanner.auth.AuthDtos.UserDto;
 import mn.diploma.routeplanner.common.ApiException;
+import mn.diploma.routeplanner.common.RankingWeights;
+import mn.diploma.routeplanner.common.TransportMode;
 
 @Service
 public class AuthService {
@@ -168,7 +170,25 @@ public class AuthService {
     public PreferencesDto updatePreferences(Long userId, PreferencesDto dto) {
         UserPreferences p = preferencesOf(userId);
         p.update(dto.transportModes(), dto.budgetLevel(), dto.searchRadiusM(), dto.timeBudgetMin(), dto.stopCount());
+        if (dto.importanceInterest() != null && dto.importanceDistance() != null && dto.importanceTime() != null) {
+            p.updateImportance(dto.importanceInterest(), dto.importanceDistance(), dto.importanceTime());
+        }
         return PreferencesDto.of(p);
+    }
+
+    /** Хэрэглэгчийн санал болголтын жин; тохиргоо олдохгүй бол анхдагч жин (бүлгийн гишүүнд ашиглана). */
+    @Transactional(readOnly = true)
+    public RankingWeights rankingWeights(Long userId) {
+        return preferences.findById(userId).map(p -> PreferencesDto.of(p).weights()).orElse(RankingWeights.DEFAULT);
+    }
+
+    /** Бүртгэлийн асуулгын хариу: тээврийн хэрэгсэл (ХСШ02), шалгуурын үнэлгээ (ХСШ11). null бол өөрчлөхгүй. */
+    @Transactional
+    public void applyOnboardingPreferences(Long userId, Set<TransportMode> transportModes,
+                                           Integer interest, Integer distance, Integer time) {
+        UserPreferences p = preferencesOf(userId);
+        if (transportModes != null && !transportModes.isEmpty()) p.updateTransportModes(transportModes);
+        if (interest != null && distance != null && time != null) p.updateImportance(interest, distance, time);
     }
 
     private User activeUser(Long userId) {

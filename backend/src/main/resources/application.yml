@@ -17,8 +17,6 @@ server:
   forward-headers-strategy: framework
 
 app:
-  ml:
-    base-url: ${ML_URL:http://localhost:8000}
   # Дараагийн нэвтрэлтээс ADMIN болох имэйлүүд, таслалаар тусгаарлана (жишээ нь өөрийн бүртгэл)
   admin-emails: ${ADMIN_EMAILS:}
   alert:

@@ -6,6 +6,8 @@ export const TRANSPORT_LABELS: Record<string, string> = {
   BICYCLE: 'Дугуй',
 }
 
+export const TRANSPORT_ICONS: Record<string, string> = { WALKING: '🚶', PUBLIC_TRANSPORT: '🚌', DRIVING: '🚗', BICYCLE: '🚲' }
+
 export const BUDGET_LABELS: Record<string, string> = {
   FREE: 'Үнэгүй',
   LOW: 'Хямд',

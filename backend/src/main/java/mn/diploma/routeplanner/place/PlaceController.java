@@ -42,7 +42,7 @@ public class PlaceController {
 
     /**
      * GET /api/places/search?q=...[&category=mainCode][&lat=..&lng=..][&limit=N]
-     * Кирилл эсвэл латин үсгээр нэрээр хайх, үсгийн алдааг тэвчинэ (АШ01, АШ02, СГШ01).
+     * Кирилл эсвэл латин үсгээр нэрээр хайх, үсгийн алдааг тэвчинэ (АШ01, АШ02).
      */
     @GetMapping(value = "/api/places/search", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> search(@RequestParam String q,

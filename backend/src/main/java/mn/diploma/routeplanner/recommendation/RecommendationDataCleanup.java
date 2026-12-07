@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import mn.diploma.routeplanner.auth.UserDeletedEvent;
 
-/** ХШ08: санал болголтын жагсаалтууд нэргүй сургалтын өгөгдөл болж үлдэнэ. */
+/** ХШ08: санал болголтын жагсаалтууд статистикт зориулан нэргүй болж үлдэнэ. */
 @Component
 class RecommendationDataCleanup {
 

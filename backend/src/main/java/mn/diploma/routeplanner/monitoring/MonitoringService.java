@@ -1,6 +1,5 @@
 package mn.diploma.routeplanner.monitoring;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -8,16 +7,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 /**
  * Хяналтын модуль (СНШ05, СНШ07): бүрэлдэхүүн хэсгүүдийн төлөвийг минут тутам шалгана (ашиглах боломжтой
- * байдлыг тооцохоор 24 цаг хадгална, СГШ06), хүсэлтийн хэмжүүр, хяналтын хуудсанд туршилтын хэрэглээний тоо.
+ * байдлыг тооцохоор 24 цаг хадгална), хүсэлтийн хэмжүүр, хяналтын хуудсанд туршилтын хэрэглээний тоо.
  */
 @Service
 public class MonitoringService {
@@ -32,18 +28,13 @@ public class MonitoringService {
     private static final int HISTORY = 24 * 60;
 
     private final JdbcTemplate jdbc;
-    private final RestClient ml;
     private final RequestMetrics metrics;
     private final Deque<Boolean> history = new ArrayDeque<>();
     private volatile HealthReport last;
 
-    public MonitoringService(JdbcTemplate jdbc, RequestMetrics metrics, @Value("${app.ml.base-url}") String mlBaseUrl) {
+    public MonitoringService(JdbcTemplate jdbc, RequestMetrics metrics) {
         this.jdbc = jdbc;
         this.metrics = metrics;
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofMillis(800));
-        factory.setReadTimeout(Duration.ofMillis(800));
-        this.ml = RestClient.builder().baseUrl(mlBaseUrl).requestFactory(factory).build();
     }
 
     /** Бүх бүрэлдэхүүн хэсгийг одоо шалгана. */
@@ -53,13 +44,8 @@ public class MonitoringService {
             jdbc.queryForObject("SELECT count(*) FROM places WHERE is_active", Long.class);
             return v;
         });
-        ComponentStatus mlStatus = timed("ml", () -> {
-            ml.get().uri("/health").retrieve().toBodilessEntity();
-            return "FastAPI";
-        });
         ComponentStatus api = new ComponentStatus("backend", true, 0L, "Spring Boot");
-        List<ComponentStatus> all = List.of(api, db, mlStatus);
-        // Машин сургалтын сервис заавал биш (дүрэмд суурилсан эрэмбэлэлт орлоно) тул "UP" эсэхийг зөвхөн өгөгдлийн сан шийднэ
+        List<ComponentStatus> all = List.of(api, db);
         boolean up = db.up();
         synchronized (history) {
             history.addLast(up);
