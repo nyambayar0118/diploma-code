@@ -25,13 +25,13 @@ const CLUSTER_RADIUS = 45
 // Үүнээс их томруулалтад тэмдэгтийг бүлэглэхгүй, газар бүр тусдаа харагдана (ХХШ02)
 const CLUSTER_MAX_ZOOM = 14
 
-// Бүлэглэлтийг газрын зургийн харагдацын цэснээс унтрааж болно; дараагийн удаа ч санагдана
+// Бүлэглэлт анхдагчаар унтраалттай; газрын зургийн харагдацын цэснээс асааж болно, дараагийн удаа ч санагдана
 const CLUSTER_KEY = 'routeplanner:placesClustered'
 let clustered = (() => {
   try {
-    return localStorage.getItem(CLUSTER_KEY) !== '0'
+    return localStorage.getItem(CLUSTER_KEY) === '1'
   } catch {
-    return true
+    return false
   }
 })()
 
