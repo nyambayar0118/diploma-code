@@ -21,7 +21,7 @@ import InstallGuide from '../components/InstallGuide'
 import InstallBanner from '../components/InstallBanner'
 import MapStyleMenu from '../components/MapStyleMenu'
 import { saveMarkerStyle, savedMarkerStyle, type MarkerStyle } from '../markerShapes'
-import { placesAreHidden, setMarkerStyle, setOpenNowFilter, setPlacesDimmed, setPlacesHidden } from '../places'
+import { placesAreClustered, placesAreHidden, setMarkerStyle, setOpenNowFilter, setPlacesClustered, setPlacesDimmed, setPlacesHidden } from '../places'
 import Icon from '../components/Icon'
 import { MAIN_CATEGORY_COLORS } from '../places'
 import { useLocationSharing } from '../locationSharing'
@@ -64,6 +64,11 @@ export default function MapPage() {
   const [styleMenu, setStyleMenu] = useState<{ right: number; bottom: number } | null>(null)
   const [markerStyle, setMarkerStyleState] = useState<MarkerStyle>(savedMarkerStyle)
   const closeStyleMenu = useCallback(() => setStyleMenu(null), [])
+  const [clustered, setClusteredState] = useState(placesAreClustered)
+  const changeClustered = (on: boolean) => {
+    setClusteredState(on)
+    if (mapRef.current) setPlacesClustered(mapRef.current, on)
+  }
   const changeMarkerStyle = (s: MarkerStyle) => {
     setMarkerStyleState(s)
     saveMarkerStyle(s)
@@ -194,6 +199,8 @@ export default function MapPage() {
         transformStyle: (previous, next) => {
           if (!previous) return next
           const own = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => !(id in next.sources)))
+          // setClusterOptions нь эх сурвалжийн хадгалсан тохиргоог өөрчилдөггүй тул одоогийн утгыг энд тавина
+          if (own.places?.type === 'geojson') own.places = { ...own.places, cluster: placesAreClustered() }
           return {
             ...next,
             sources: { ...next.sources, ...own },
@@ -423,7 +430,8 @@ export default function MapPage() {
                 onAddPlace={startAddPlace} onInstall={() => setGuideOpen(true)} />
       {guideOpen && <InstallGuide onClose={closeGuide} />}
       {styleMenu && (
-        <MapStyleMenu anchor={styleMenu} markerStyle={markerStyle} onMarkerStyle={changeMarkerStyle} onClose={closeStyleMenu} />
+        <MapStyleMenu anchor={styleMenu} markerStyle={markerStyle} onMarkerStyle={changeMarkerStyle}
+                      clustered={clustered} onClustered={changeClustered} onClose={closeStyleMenu} />
       )}
       {!showRecs && !showRoutePanel && groupId == null && selectedId == null && !newPlaceAt && (
         <InstallBanner onOpenGuide={() => setGuideOpen(true)} />

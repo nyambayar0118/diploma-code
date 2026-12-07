@@ -20,8 +20,36 @@ export const MIN_PLACES_ZOOM = 13
 
 const SOURCE_ID = 'places'
 
+const CLUSTER_RADIUS = 45
+
 // Үүнээс их томруулалтад тэмдэгтийг бүлэглэхгүй, газар бүр тусдаа харагдана (ХХШ02)
 const CLUSTER_MAX_ZOOM = 14
+
+// Бүлэглэлтийг газрын зургийн харагдацын цэснээс унтрааж болно; дараагийн удаа ч санагдана
+const CLUSTER_KEY = 'routeplanner:placesClustered'
+let clustered = (() => {
+  try {
+    return localStorage.getItem(CLUSTER_KEY) !== '0'
+  } catch {
+    return true
+  }
+})()
+
+export function placesAreClustered() {
+  return clustered
+}
+
+/** Ойрхон тэмдэгтүүдийг бүлэглэх эсэхийг солино (ХХШ02). */
+export function setPlacesClustered(map: maplibregl.Map, on: boolean) {
+  clustered = on
+  try {
+    localStorage.setItem(CLUSTER_KEY, on ? '1' : '0')
+  } catch {
+    // нууц горим: зөвхөн энэ удаад
+  }
+  const source = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined
+  source?.setClusterOptions({ cluster: on, clusterMaxZoom: CLUSTER_MAX_ZOOM, clusterRadius: CLUSTER_RADIUS })
+}
 
 // Серверээс ирсэн сүүлийн газрууд ба одоогийн шүүлтүүр (ангилал, одоо нээлттэй; АШ08).
 // Бүлэглэлт эх сурвалжийн түвшинд хийгддэг тул шүүлтүүрийг давхаргын filter биш, өгөгдөл дээр хэрэглэнэ:
@@ -72,7 +100,7 @@ export function setPlacesHidden(map: maplibregl.Map, hidden: boolean) {
 export function addPlacesLayer(map: maplibregl.Map, onSelect: (placeId: number) => void) {
   map.addSource(SOURCE_ID, {
     type: 'geojson', data: { type: 'FeatureCollection', features: [] },
-    cluster: true, clusterMaxZoom: CLUSTER_MAX_ZOOM, clusterRadius: 45,
+    cluster: clustered, clusterMaxZoom: CLUSTER_MAX_ZOOM, clusterRadius: CLUSTER_RADIUS,
   })
 
   const colorByCategory: maplibregl.ExpressionSpecification = [

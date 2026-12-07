@@ -8,13 +8,15 @@ type Props = {
   anchor: { right: number; bottom: number }
   markerStyle: MarkerStyle
   onMarkerStyle: (s: MarkerStyle) => void
+  clustered: boolean
+  onClustered: (on: boolean) => void
   onClose: () => void
 }
 
 const PREVIEW_COLORS = [MAIN_CATEGORY_COLORS.food, MAIN_CATEGORY_COLORS.culture, MAIN_CATEGORY_COLORS.nature]
 
 /** Газрын зургийн харагдац: тэмдэгтийн хэлбэр, бараан горим (газрын зураг дээрх давхаргын товчоос нээнэ). */
-export default function MapStyleMenu({ anchor, markerStyle, onMarkerStyle, onClose }: Props) {
+export default function MapStyleMenu({ anchor, markerStyle, onMarkerStyle, clustered, onClustered, onClose }: Props) {
   const [theme, setTheme] = useTheme()
   const ref = useRef<HTMLDivElement>(null)
   const previews = useMemo(
@@ -51,6 +53,10 @@ export default function MapStyleMenu({ anchor, markerStyle, onMarkerStyle, onClo
           </button>
         ))}
       </div>
+      <label className="msp-row">
+        <span>Ойрхон газруудыг бүлэглэх</span>
+        <input type="checkbox" className="switch" checked={clustered} onChange={(e) => onClustered(e.target.checked)} />
+      </label>
       <label className="msp-row">
         <span>Харанхуй горим</span>
         <input type="checkbox" className="switch" checked={theme === 'dark'}
