@@ -357,6 +357,8 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .cat-chip.on { background: var(--c-text); color: white; }
 .cat-chip .dot { width: 8px; height: 8px; }
+.cat-chip.open-now .dot { background: #2f9e44; }
+.search-bar select.search-dist { color: var(--c-text); cursor: pointer; }
 
 /* Өргөн дэлгэцэнд самбарууд өндөр дээд мөрний доороос эхэлнэ */
 .sheet, .panel { top: calc(var(--topbar-h) + 10px); }

@@ -52,3 +52,32 @@ export async function describeOpeningHours(raw: string): Promise<OpeningInfo> {
     return { openNow: null, next: null, lines: [raw], text: raw }
   }
 }
+
+/**
+ * "Одоо нээлттэй" шүүлтүүрт (АШ08): задлагч санг ачаалж, бичиглэл → нээлттэй эсэхийг буцаах функц өгнө.
+ * Цаг тодорхойгүй эсвэл бичиглэл буруу бол null. Олон газар ижил бичиглэлтэй тул үр дүнг санана (минут бүр шинэчлэгдэнэ).
+ */
+export async function loadOpenNowChecker(): Promise<(raw: string | null | undefined) => boolean | null> {
+  const { default: OpeningHours } = await import('opening_hours')
+  const cache = new Map<string, boolean | null>()
+  let minute = -1
+  return (raw) => {
+    if (!raw) return null
+    const now = new Date()
+    if (now.getMinutes() !== minute) {
+      cache.clear()
+      minute = now.getMinutes()
+    }
+    let v = cache.get(raw)
+    if (v === undefined) {
+      try {
+        const oh = new OpeningHours(raw, null, { mode: 0, warnings_severity: 0 } as never)
+        v = oh.getUnknown(now) ? null : oh.getState(now)
+      } catch {
+        v = null
+      }
+      cache.set(raw, v)
+    }
+    return v
+  }
+}

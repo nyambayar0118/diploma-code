@@ -112,6 +112,8 @@ export type PlaceSummary = {
   lat: number
   lng: number
   distanceM?: number | null
+  /** OSM-ийн ажиллах цагийн бичиглэл */
+  openingHours?: string | null
 }
 
 export type PlaceDetails = PlaceSummary & {

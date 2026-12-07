@@ -17,8 +17,9 @@ public class PlaceQueryRepository {
                                          'properties', json_build_object(
                                              'id', p.id, 'name', p.name_cyrillic, 'nameLatin', p.name_latin,
                                              'category', p.code, 'mainCategory', p.main_code,
-                                             'recommendable', p.is_recommendable))), '[]'::json))::text
-            FROM (SELECT pl.id, pl.location, pl.name_cyrillic, pl.name_latin,
+                                             'recommendable', p.is_recommendable,
+                                             'openingHours', p.opening_hours_raw))), '[]'::json))::text
+            FROM (SELECT pl.id, pl.location, pl.name_cyrillic, pl.name_latin, pl.opening_hours_raw,
                          c.code, m.code AS main_code, c.is_recommendable
                   FROM places pl
                   JOIN place_categories c ON c.id = pl.category_id
@@ -50,6 +51,7 @@ public class PlaceQueryRepository {
                          c.code AS category, c.name_mn AS "categoryName", m.code AS "mainCategory",
                          round(ST_Y(p.location)::numeric, 6) AS lat, round(ST_X(p.location)::numeric, 6) AS lng,
                          round(ST_Distance(p.location::geography, q.center)) AS "distanceM",
+                         p.opening_hours_raw AS "openingHours",
                          greatest(word_similarity(q.q, lower(p.name_cyrillic)),
                                   word_similarity(q.q, lower(coalesce(p.name_latin, ''))),
                                   word_similarity(q.ql, p.name_translit)) AS score
@@ -59,6 +61,7 @@ public class PlaceQueryRepository {
                   CROSS JOIN q
                   WHERE p.is_active
                     AND (?::text IS NULL OR m.code = ?::text)
+                    AND (?::float8 IS NULL OR ST_DWithin(p.location::geography, q.center, ?::float8))
                     AND (lower(p.name_cyrillic) LIKE '%' || q.q || '%'
                          OR lower(coalesce(p.name_latin, '')) LIKE '%' || q.q || '%'
                          OR p.name_translit LIKE '%' || q.ql || '%'
@@ -127,8 +130,10 @@ public class PlaceQueryRepository {
         return jdbc.queryForObject(PLACES_IN_BBOX_GEOJSON, String.class, minLon, minLat, maxLon, maxLat, limit);
     }
 
-    public String search(String query, String mainCategory, Double lat, Double lng, int limit) {
-        return jdbc.queryForObject(SEARCH_JSON, String.class, query, query, lng, lat, mainCategory, mainCategory, limit);
+    /** maxDistanceM null бол зайгаар хязгаарлахгүй. */
+    public String search(String query, String mainCategory, Double lat, Double lng, Double maxDistanceM, int limit) {
+        return jdbc.queryForObject(SEARCH_JSON, String.class, query, query, lng, lat, mainCategory, mainCategory,
+                maxDistanceM, maxDistanceM, limit);
     }
 
     /** Газрын JSON; газар байхгүй эсвэл идэвхгүй бол null. */

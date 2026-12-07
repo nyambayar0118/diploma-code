@@ -41,14 +41,16 @@ public class PlaceController {
     }
 
     /**
-     * GET /api/places/search?q=...[&category=mainCode][&lat=..&lng=..][&limit=N]
-     * Кирилл эсвэл латин үсгээр нэрээр хайх, үсгийн алдааг тэвчинэ (АШ01, АШ02).
+     * GET /api/places/search?q=...[&category=mainCode][&lat=..&lng=..][&maxDistanceM=..][&limit=N]
+     * Кирилл эсвэл латин үсгээр нэрээр хайх, үсгийн алдааг тэвчинэ (АШ01, АШ02). Ангилал, зайгаар шүүнэ;
+     * ажиллах цагаар ("одоо нээлттэй") клиент шүүнэ, учир нь OSM-ийн цагийн бичиглэлийг задлах сан тэнд байна (АШ08).
      */
     @GetMapping(value = "/api/places/search", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> search(@RequestParam String q,
                                          @RequestParam(required = false) String category,
                                          @RequestParam(required = false) Double lat,
                                          @RequestParam(required = false) Double lng,
+                                         @RequestParam(required = false) Double maxDistanceM,
                                          @RequestParam(defaultValue = "20") int limit) {
         String query = q.trim();
         if (query.length() < 2) {
@@ -56,7 +58,8 @@ public class PlaceController {
         }
         double centerLat = lat != null ? lat : UB_CENTER_LAT;
         double centerLng = lng != null ? lng : UB_CENTER_LNG;
-        return ResponseEntity.ok(places.search(query, blankToNull(category), centerLat, centerLng,
+        Double radius = maxDistanceM != null && maxDistanceM > 0 ? maxDistanceM : null;
+        return ResponseEntity.ok(places.search(query, blankToNull(category), centerLat, centerLng, radius,
                 Math.clamp(limit, 1, 50)));
     }
 

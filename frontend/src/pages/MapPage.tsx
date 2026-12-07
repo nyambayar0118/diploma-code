@@ -21,7 +21,7 @@ import InstallGuide from '../components/InstallGuide'
 import InstallBanner from '../components/InstallBanner'
 import MapStyleMenu from '../components/MapStyleMenu'
 import { saveMarkerStyle, savedMarkerStyle, type MarkerStyle } from '../markerShapes'
-import { placesAreHidden, setMarkerStyle, setPlacesDimmed, setPlacesHidden } from '../places'
+import { placesAreHidden, setMarkerStyle, setOpenNowFilter, setPlacesDimmed, setPlacesHidden } from '../places'
 import Icon from '../components/Icon'
 import { MAIN_CATEGORY_COLORS } from '../places'
 import { useLocationSharing } from '../locationSharing'
@@ -48,6 +48,7 @@ export default function MapPage() {
   const [params, setParams] = useSearchParams()
   const [categories, setCategories] = useState<Category[]>([])
   const [category, setCategory] = useState('')
+  const [openNow, setOpenNow] = useState(false)
   const [showRecs, setShowRecs] = useState(false)
   const [recItems, setRecItems] = useState<RecommendationItem[]>([])
   const [route, setRoute] = useState<RouteView | null>(null)
@@ -310,6 +311,18 @@ export default function MapPage() {
     }
   }
 
+  const toggleOpenNow = () => {
+    const next = !openNow
+    setOpenNow(next)
+    if (!mapRef.current) return
+    setOpenNowFilter(mapRef.current, next).catch(() => setOpenNow(false))
+    if (next && dotsHidden) {
+      setPlacesHidden(mapRef.current, false)
+      setDotsHidden(false)
+      placesToggle.current?.setHidden(false)
+    }
+  }
+
   const center = useCallback(() => {
     const c = mapRef.current?.getCenter()
     return c ? { lat: c.lat, lng: c.lng } : { lat: UB_CENTER[1], lng: UB_CENTER[0] }
@@ -390,9 +403,12 @@ export default function MapPage() {
           <button className="menu-btn" onClick={() => setMenuOpen(true)} aria-label="Цэс">
             <span /><span /><span />
           </button>
-          <SearchBox category={category} center={center} onSelect={showResult} />
+          <SearchBox category={category} openNow={openNow} center={center} onSelect={showResult} />
         </div>
         <div className="cat-chips" role="toolbar" aria-label="Ангилал">
+          <button className={`cat-chip open-now ${openNow ? 'on' : ''}`} aria-pressed={openNow} onClick={toggleOpenNow}>
+            <span className="dot" />Одоо нээлттэй
+          </button>
           <button className={`cat-chip ${category === '' ? 'on' : ''}`} onClick={() => changeCategory('')}>Бүгд</button>
           {categories.map((c) => (
             <button key={c.code} className={`cat-chip ${category === c.code ? 'on' : ''}`}

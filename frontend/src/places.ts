@@ -1,5 +1,7 @@
 import * as maplibregl from 'maplibre-gl'
 import { iconExpression, provideMarkerImages, savedMarkerStyle, type MarkerStyle } from './markerShapes'
+import { loadOpenNowChecker } from './openingHours'
+import type { Feature, FeatureCollection, Point } from 'geojson'
 
 // Үндсэн ангилал бүрийн өнгө (эцэг ангиллын place_categories.code)
 export const MAIN_CATEGORY_COLORS: Record<string, string> = {
@@ -17,6 +19,26 @@ export const MAIN_CATEGORY_COLORS: Record<string, string> = {
 export const MIN_PLACES_ZOOM = 13
 
 const SOURCE_ID = 'places'
+
+// Үүнээс их томруулалтад тэмдэгтийг бүлэглэхгүй, газар бүр тусдаа харагдана (ХХШ02)
+const CLUSTER_MAX_ZOOM = 14
+
+// Серверээс ирсэн сүүлийн газрууд ба одоогийн шүүлтүүр (ангилал, одоо нээлттэй; АШ08).
+// Бүлэглэлт эх сурвалжийн түвшинд хийгддэг тул шүүлтүүрийг давхаргын filter биш, өгөгдөл дээр хэрэглэнэ:
+// ингэснээр бүлгийн тоо зөвхөн харагдаж буй газрыг тоолно.
+type PlaceFeature = Feature<Point, { mainCategory: string; openingHours?: string | null }>
+let lastPlaces: PlaceFeature[] = []
+let categoryFilter = ''
+let openNowCheck: ((raw: string | null | undefined) => boolean | null) | null = null
+
+function applyFilters(map: maplibregl.Map) {
+  const source = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined
+  if (!source) return
+  const features = lastPlaces.filter((f) =>
+    (!categoryFilter || f.properties.mainCategory === categoryFilter)
+    && (!openNowCheck || openNowCheck(f.properties.openingHours) === true))
+  source.setData({ type: 'FeatureCollection', features })
+}
 
 // Газрын цэгүүдийг газрын зургийн товчоор нууж болно; дараагийн удаа ч санагдана
 const HIDDEN_KEY = 'routeplanner:placesHidden'
@@ -48,7 +70,10 @@ export function setPlacesHidden(map: maplibregl.Map, hidden: boolean) {
 
 /** "places" GeoJSON давхаргыг нэмж, газрын зургийн харагдах хэсэгтэй тааруулан шинэчилнэ. */
 export function addPlacesLayer(map: maplibregl.Map, onSelect: (placeId: number) => void) {
-  map.addSource(SOURCE_ID, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+  map.addSource(SOURCE_ID, {
+    type: 'geojson', data: { type: 'FeatureCollection', features: [] },
+    cluster: true, clusterMaxZoom: CLUSTER_MAX_ZOOM, clusterRadius: 45,
+  })
 
   const colorByCategory: maplibregl.ExpressionSpecification = [
     'match', ['get', 'mainCategory'],
@@ -56,11 +81,49 @@ export function addPlacesLayer(map: maplibregl.Map, onSelect: (placeId: number) 
     '#495057',
   ] as unknown as maplibregl.ExpressionSpecification
 
+  // Олон тэмдэгт давхцах үед нэг тойрог болгож, доторх газрын тоог бичнэ (ХХШ02)
+  map.addLayer({
+    id: 'places-clusters',
+    type: 'circle',
+    source: SOURCE_ID,
+    minzoom: MIN_PLACES_ZOOM,
+    filter: ['has', 'point_count'],
+    paint: {
+      'circle-color': '#343a40',
+      'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 50, 20, 200, 25],
+      'circle-stroke-color': '#ffffff',
+      'circle-stroke-width': 2,
+      'circle-opacity-transition': { duration: 250 },
+    },
+  })
+  map.addLayer({
+    id: 'places-cluster-count',
+    type: 'symbol',
+    source: SOURCE_ID,
+    minzoom: MIN_PLACES_ZOOM,
+    filter: ['has', 'point_count'],
+    layout: {
+      'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12,
+      'text-allow-overlap': true,
+    },
+    paint: { 'text-color': '#ffffff', 'text-opacity-transition': { duration: 250 } },
+  })
+  map.on('click', 'places-clusters', async (e) => {
+    const feature = e.features?.[0]
+    if (!feature) return
+    const zoom = await (map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource)
+      .getClusterExpansionZoom(feature.properties.cluster_id)
+    map.easeTo({ center: (feature.geometry as Point).coordinates as [number, number], zoom })
+  })
+  map.on('mouseenter', 'places-clusters', () => (map.getCanvas().style.cursor = 'pointer'))
+  map.on('mouseleave', 'places-clusters', () => (map.getCanvas().style.cursor = ''))
+
   map.addLayer({
     id: 'places-circles',
     type: 'circle',
     source: SOURCE_ID,
     minzoom: MIN_PLACES_ZOOM,
+    filter: ['!', ['has', 'point_count']],
     paint: {
       'circle-color': colorByCategory,
       // Хэзээ ч санал болгогддоггүй газрыг (үйлчилгээ, талбай, тоглоомын талбай) жижиг зурна
@@ -79,6 +142,7 @@ export function addPlacesLayer(map: maplibregl.Map, onSelect: (placeId: number) 
     type: 'symbol',
     source: SOURCE_ID,
     minzoom: MIN_PLACES_ZOOM,
+    filter: ['!', ['has', 'point_count']],
     layout: {
       visibility: 'none',
       'icon-image': iconExpression('star'),
@@ -99,7 +163,10 @@ export function addPlacesLayer(map: maplibregl.Map, onSelect: (placeId: number) 
     const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(5)).join(',')
     fetch(`/api/places?bbox=${bbox}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data) => (map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource).setData(data))
+      .then((data: FeatureCollection<Point>) => {
+        lastPlaces = data.features as PlaceFeature[]
+        applyFilters(map)
+      })
       .catch((e: Error) => {
         if (e.name !== 'AbortError') console.warn('places request failed', e)
       })
@@ -135,6 +202,10 @@ export function setPlacesDimmed(map: maplibregl.Map, dimmed: boolean, keepId: nu
   map.setPaintProperty('places-circles', 'circle-opacity', opacity)
   map.setPaintProperty('places-circles', 'circle-stroke-opacity', opacity)
   map.setPaintProperty('places-shapes', 'icon-opacity', opacity)
+  if (map.getLayer('places-clusters')) {
+    map.setPaintProperty('places-clusters', 'circle-opacity', dimmed ? DIMMED : 1)
+    map.setPaintProperty('places-cluster-count', 'text-opacity', dimmed ? DIMMED : 1)
+  }
   // Үлдээсэн газрыг арай том, бусдыг ердийнхөөр зурна
   map.setPaintProperty('places-circles', 'circle-radius', keepId != null
     ? ['case', isKept, 9, ['get', 'recommendable'], 6, 3.5]
@@ -149,6 +220,9 @@ export function setMarkerStyle(map: maplibregl.Map, style: MarkerStyle) {
   const dots = style === 'dot'
   map.setLayoutProperty('places-circles', 'visibility', dots && !placesHidden ? 'visible' : 'none')
   map.setLayoutProperty('places-shapes', 'visibility', !dots && !placesHidden ? 'visible' : 'none')
+  for (const layer of ['places-clusters', 'places-cluster-count']) {
+    if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', placesHidden ? 'none' : 'visible')
+  }
   if (!dots) {
     map.setLayoutProperty('places-shapes', 'icon-image', iconExpression(style))
     map.setLayoutProperty('places-shapes', 'icon-anchor', style === 'pin' ? 'bottom' : 'center')
@@ -157,9 +231,14 @@ export function setMarkerStyle(map: maplibregl.Map, style: MarkerStyle) {
 
 /** Газрын зураг дээр зөвхөн нэг үндсэн ангиллыг харуулна ('' = бүгд). */
 export function filterPlacesLayer(map: maplibregl.Map, mainCategory: string) {
-  for (const layer of PLACE_LAYERS) {
-    if (map.getLayer(layer)) map.setFilter(layer, mainCategory ? ['==', ['get', 'mainCategory'], mainCategory] : null)
-  }
+  categoryFilter = mainCategory
+  applyFilters(map)
+}
+
+/** Зөвхөн одоо нээлттэй газруудыг харуулах (АШ08). Ажиллах цаг нь тодорхойгүй газрыг нууна. */
+export async function setOpenNowFilter(map: maplibregl.Map, on: boolean) {
+  openNowCheck = on ? await loadOpenNowChecker() : null
+  applyFilters(map)
 }
 
 const RECS_SOURCE = 'recommendations'

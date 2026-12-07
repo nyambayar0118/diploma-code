@@ -40,6 +40,13 @@ class PlaceFlowTest {
             assertTrue(r.body().contains("Тэнгэр кино театр"), q + " -> " + r.body());
         }
 
+        // Зайгаар шүүх (АШ08): 500 м дотор байвал гарна, ~3.3 км зайтай төвөөс хайхад гарахгүй
+        String near = http.send("GET", "/api/places/search?q=tenger&lat=47.921&lng=106.92&maxDistanceM=500", null, null).body();
+        assertTrue(near.contains("Тэнгэр кино театр"), near);
+        assertTrue(near.contains("openingHours"), near);
+        String far = http.send("GET", "/api/places/search?q=tenger&lat=47.95&lng=106.92&maxDistanceM=500", null, null).body();
+        assertTrue(!far.contains("Тэнгэр кино театр"), far);
+
         HttpResponse<String> details = http.send("GET", "/api/places/" + placeId, null, null);
         assertEquals(200, details.statusCode(), details.body());
         assertTrue(details.body().contains("\"nameTraditional\" : \"ᠲᠩᠷᠢ\""), details.body());
